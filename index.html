@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police Academy - State Exam 50</title>
+    <style>
+        :root {
+            --police-blue: #001f3f;
+            --gold: #ffcc00;
+            --correct: #27ae60;
+            --wrong: #c0392b;
+            --accent: #00d2ff;
+        }
+
+        body {
+            margin: 0;
+            background-color: #050a14;
+            background-image: linear-gradient(rgba(0, 31, 63, 0.9), rgba(0, 0, 0, 0.95)), 
+                              url('https://i.ibb.co/k6SgDSfy/image.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: rgba(13, 22, 38, 0.96);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            text-align: center;
+            width: 95%;
+            max-width: 650px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(15px);
+            position: relative;
+        }
+
+        .timer-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        #timer-bar {
+            height: 100%; width: 100%;
+            background: var(--gold);
+            transition: width 1s linear;
+        }
+
+        input {
+            width: 100%; padding: 15px; margin: 15px 0;
+            background: #000; border: 1px solid var(--gold);
+            color: var(--gold); text-align: center;
+            font-size: 20px; border-radius: 8px;
+        }
+
+        .btn {
+            width: 100%; padding: 15px; background: var(--gold);
+            color: #000; border: none; font-weight: bold;
+            cursor: pointer; border-radius: 8px; text-transform: uppercase;
+        }
+
+        #game-area, #result-area { display: none; }
+
+        .question-box {
+            font-size: 16px; padding: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px; margin-bottom: 15px;
+            text-align: left; line-height: 1.6;
+            border-left: 5px solid var(--accent);
+            min-height: 60px;
+        }
+
+        .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .ans-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ddd; padding: 12px; text-align: left;
+            cursor: pointer; border-radius: 8px; font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .correct { background-color: var(--correct) !important; color: white !important; }
+        .wrong { background-color: var(--wrong) !important; color: white !important; }
+
+        .info { margin-top: 15px; display: flex; justify-content: space-between; color: var(--gold); font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="panel">
+        <div style="font-size: 40px;">🛡️</div>
+        <h2>STATE EXAM 50</h2>
+        <p style="font-size: 11px; color: var(--gold);">ЭХХШТХ: ТӨРИЙН АЛБАНЫ МЭРГЭШҮҮЛЭХ ШАЛГАЛТ</p>
+        <input type="password" id="pin" placeholder="PIN CODE">
+        <button class="btn" onclick="login()">Системд нэвтрэх</button>
+        <p style="font-size: 10px; color: #555; margin-top: 15px;">PIN: 911 | ХУГАЦАА: 20 СЕК</p>
+    </div>
+
+    <div id="game-area" class="panel">
+        <div class="timer-container"><div id="timer-bar"></div></div>
+        <h3 id="qTitle" style="color: var(--gold); margin: 15px 0 10px 0; font-size: 14px;"></h3>
+        <div id="qText" class="question-box"></div>
+        <div class="answers">
+            <button class="ans-btn" id="b0" onclick="check(0)"></button>
+            <button class="ans-btn" id="b1" onclick="check(1)"></button>
+            <button class="ans-btn" id="b2" onclick="check(2)"></button>
+            <button class="ans-btn" id="b3" onclick="check(3)"></button>
+        </div>
+        <div class="info">
+            <span>UNIT: LEGAL_OFFICER</span>
+            <span>ЦАГ: <span id="timeLeft">20</span>с</span>
+            <span>ОНОО: <span id="score">0</span></span>
+        </div>
+    </div>
+
+    <div id="result-area" class="panel">
+        <h2 id="finalStatus">ДҮГНЭЛТ</h2>
+        <p style="font-size: 20px;">Амжилт: <span id="finalScore">0</span>%</p>
+        <button class="btn" onclick="location.reload()">Дахин эхлэх</button>
+    </div>
+
+    <script>
+        let score = 0; let current = 0; let canClick = true; let timer; let timeLeft = 20;
+
+        const db = [
+            { q: "Үзлэг хийх үндсэн журамд зааснаар орон байранд үзлэг хийхэд хэний зөвшөөрөл заавал байх вэ?", a: ["Мөрдөгчийн шийдвэр", "Прокурорын тушаал", "Шүүхийн зөвшөөрөл", "Хохирогчийн хүсэлт"], c: 2 },
+            { q: "Хүний биед хийх үзлэгийг хэн гүйцэтгэх вэ?", a: ["Зөвхөн эмч", "Мөрдөгч, эсвэл шинжээч (ижил хүйсний)", "Хохирогчийн өмгөөлөгч", "Цагдаагийн дарга"], c: 1 },
+            { q: "Хэргийн газрын үзлэгийг хойшлуулшгүй тохиолдолд хэзээ хийж болох вэ?", a: ["Зөвхөн ажлын цагаар", "Хэдийд ч (өдөр, шөнийн аль ч цагт)", "Зөвхөн прокурор ирсний дараа", "Зөвхөн гэрчүүд цугласны дараа"], c: 1 },
+            { q: "Цогцост үзлэг хийхэд хэнийг заавал оролцуулах вэ?", a: ["Гэр бүлийн гишүүдийг", "Шүүх эмнэлгийн шинжээчийг", "Сэтгүүлчийг", "Шүүгчийг"], c: 1 },
+            { q: "Биед нэгжлэг хийх явцад олж авсан зүйлийг яах ёстой вэ?", a: ["Устгах", "Тэмдэглэлд тусгаж, битүүмжлэх", "Цагдаагийн хэрэгцээнд авах", "Сэжигтэнд үлдээх"], c: 1 },
+            { q: "Орон байранд нэгжлэг хийх шийдвэрийг хэн баталгаажуулдаг вэ?", a: ["Мөрдөгч", "Прокурор", "Шүүх", "Засаг дарга"], c: 2 },
+            { q: "Гэмт хэргийн талаарх гомдол мэдээллийг хүлээн авснаас хойш хэдэн цагийн дотор шалгаж шийдвэрлэх вэ?", a: ["24 цаг", "72 цаг (3 хоног)", "5 хоног", "14 хоног"], c: 1 },
+            { q: "Эд мөрийн баримтыг хураан авахдаа заавал юу үйлдэх ёстой вэ?", a: ["Зураг авах", "Тэмдэглэл үйлдэх", "Амаар мэдэгдэх", "Мөнгөн торгууль оноох"], c: 1 },
+            { q: "Хэрэг бүртгэлт явуулах харьяаллыг хэн тогтоодог вэ?", a: ["Цагдаагийн дарга", "Прокурор", "Шүүгч", "Хууль зүйн сайд"], c: 1 },
+            { q: "Нэгжлэг хийх үндсэн зорилго юу вэ?", a: ["Хүнийг шийтгэх", "Хэрэгт ач холбогдол бүхий эд зүйл, баримтыг олох", "Хөрөнгө хураах", "Айлган сүрдүүлэх"], c: 1 },
+            { q: "Гэрч, хохирогчийг албадан ирүүлэх шийдвэрийг хэн гаргах вэ?", a: ["Мөрдөгч", "Прокурорын зөвшөөрлөөр мөрдөгч", "Зөвхөн шүүх", "Цагдаагийн жижүүр"], c: 1 },
+            { q: "Мөрдөн шалгах туршилт хийхдээ юуг ХОРИГЛОХ вэ?", a: ["Зураг авахыг", "Хүний амь нас, эрүүл мэндэд аюултай нөхцөл бүрдүүлэхийг", "Оройн цагаар хийхийг", "Тэмдэглэл хөтлөхийг"], c: 1 },
+            { q: "Гэрч, хохирогчийг хамгаалах арга хэмжээг хэзээ авах вэ?", a: ["Хэрэг дууссаны дараа", "Амь нас, эрүүл мэндэд нь аюул учирч болзошгүй бол", "Зөвхөн тэднийг хүсвэл", "Шүүгч зөвшөөрвөл"], c: 1 },
+            { q: "Ердийн ажиглалт явуулахыг хэн зөвшөөрөх вэ?", a: ["Прокурор", "Мөрдөгч бие даан", "Шүүх", "Гэрч"], c: 1 },
+            { q: "Байцаалт (мэдүүлэг авах) тасралтгүй хэдэн цаг үргэлжилж болох вэ?", a: ["2 цаг", "4 цаг", "8 цаг", "12 цаг"], c: 1 },
+            { q: "Мэдүүлгийг газар дээр нь шалгахдаа хэдэн хүний хооронд нэгэн зэрэг явуулж болох вэ?", a: ["Зөвхөн 1 хүн", "2 хүн", "3 хүн", "Хязгааргүй"], c: 0 },
+            { q: "Хэрэг бүртгэлтийн хугацааг сунгах эрх бүхий албан тушаалтан хэн бэ?", a: ["Мөрдөгч", "Прокурор", "Шүүгч", "Ерөнхий прокурор"], c: 1 },
+            { q: "18 насанд хүрээгүй хүнээс мэдүүлэг авахад хэнийг заавал байлцуулах вэ?", a: ["Өмгөөлөгч, эцэг эх эсвэл багшийг", "Зөвхөн найзыг нь", "Зөвхөн мөрдөгчийг", "Гэрчүүдийг"], c: 0 },
+            { q: "Таньж олуулах ажиллагаанд танигдах зүйлийг ижил төрлийн хэдээс доошгүй зүйлтэй хамт үзүүлдэг вэ?", a: ["2 зүйл", "3 зүйл", "5 зүйл", "10 зүйл"], c: 1 },
+            { q: "Шинжилгээ заавал хийлгэх тохиолдол аль нь вэ?", a: ["Хулгайн хэрэгт", "Хүний үхлийн шалтгааныг тогтооход", "Гэрч мэдүүлэг өгөхгүй бол", "Бүх хэрэгт"], c: 1 },
+            { q: "Хэргийг нэгтгэх, тусгаарлах шийдвэрийг хэн гаргах вэ?", a: ["Шүүгч", "Прокурор", "Мөрдөгч", "Өмгөөлөгч"], c: 1 },
+            { q: "Шинжилгээний хэв загвар, дээж авахад хэний оролцоо байж болох вэ?", a: ["Зөвхөн цагдаа", "Мэргэжилтэн, эмч", "Хохирогчийн ар гэр", "Сэтгүүлч"], c: 1 },
+            { q: "Мөрдөн байцаалтын явцад нотолбол зохих байдалд аль нь хамаарах вэ?", a: ["Гэмт хэргийн сэдэл, зорилго", "Сэжигтний боловсрол", "Хохирогчийн сонирхол", "Цагдаагийн хувийн бодол"], c: 0 },
+            { q: "Нууц мөрдөн шалгах ажиллагааг хэний зөвшөөрлөөр явуулдаг вэ?", a: ["Мөрдөгчийн", "Прокурорын", "Засгийн газрын", "Цагдаагийн даргын"], c: 1 },
+            { q: "Хэрэг бүртгэлтэд юуг ХОРИГЛОХ вэ?", a: ["Зураг авахыг", "Хүч хэрэглэж мэдүүлэг авахыг", "Тэмдэглэл бичихийг", "Прокурорт мэдэгдэхийг"], c: 1 },
+            { q: "Мөрдөн байцаалтыг түдгэлзүүлэх үндэслэл аль нь вэ?", a: ["Мөрдөгч амрах болсон", "Яллагдагч хүнд өвчилсөн", "Шүүх хурал хойшилсон", "Хохирогч гомдолгүй гэсэн"], c: 1 },
+            { q: "Хялбаршуулсан журмаар хэрэг хянан шийдвэрлэхэд яллагдагч яах ёстой вэ?", a: ["Гэм буруугаа хүлээн зөвшөөрсөн байх", "Өмгөөлөгчгүй байх", "Торгууль төлөхгүй гэх", "Зугтсан байх"], c: 0 },
+            { q: "Өсвөр насны сэжигтэнд холбогдох хэргийг хэрхэн шийдвэрлэх вэ?", a: ["Бусадтай адил", "Тусгай журмаар, хүмүүжлийн чанартай", "Зөвхөн хорих ялаар", "Шийдвэрлэхгүй"], c: 1 },
+            { q: "Эмнэлгийн чанартай албадлагын арга хэмжээг хэнд хэрэглэх вэ?", a: ["Хүнд гэмт хэрэгтэнд", "Хэрэг хариуцах чадваргүй сэтгэцийн өвчтэй хүнд", "Бүх эмэгтэйчүүдэд", "Гэрчүүдэд"], c: 1 },
+            { q: "Мөрдөн шалгах ажиллагааны тэмдэглэлийг хэнээр баталгаажуулах вэ?", a: ["Зөвхөн мөрдөгчөөр", "Оролцсон бүх хүмүүсээр", "Зөвхөн прокуророор", "Зөвхөн гэрчээр"], c: 1 },
+            { q: "Анхан шатны шүүх хуралдааны гол зарчим юу вэ?", a: ["Нууц байх", "Талуудын мэтгэлцээн", "Зөвхөн яллах", "Зөвхөн зөвлөх"], c: 1 },
+            { q: "Хуулийн этгээдэд эрүүгийн хариуцлага хүлээлгэж болох уу?", a: ["Үгүй", "Тийм (Торгох, эрх хасах, татан буулгах)", "Зөвхөн захирлыг нь торгоно", "Зөвхөн төрийн байгууллагад"], c: 1 },
+            { q: "Хураан авсан хөрөнгийг хэрхэх тухай шийдвэрийг хэн гаргах вэ?", a: ["Мөрдөгч", "Шүүх", "Прокурор", "Сангийн яам"], c: 1 },
+            { q: "Шүүх хуралдааны ерөнхий нөхцөлд аль нь хамаарах вэ?", a: ["Шүүгчийн дур зорго", "Шүүх хуралдааны тасралтгүй байдал", "Нууцаар яллах", "Гэрчгүй байх"], c: 1 },
+            { q: "Мөрдөн байцаалт явуулах харьяаллыг хэн тогтоодог вэ?", a: ["Цагдаагийн дарга", "Прокурор", "Шүүгч", "Мөрдөгч өөрөө"], c: 1 },
+            { q: "Прокурорын хяналтын үндсэн хэлбэр юу вэ?", a: ["Зөвлөгөө өгөх", "Шийдвэр, үйл ажиллагаанд хяналт тавьж тогтоол гаргах", "Цагдаагийн ажлыг хийх", "Хууль тогтоох"], c: 1 },
+            { q: "Шинээр илэрсэн нөхцөл байдлын улмаас хэргийг сэргээх шийдвэрийг хэн гаргах вэ?", a: ["Мөрдөгч", "Прокурор", "Шүүх", "Өмгөөлөгч"], c: 1 },
+            { q: "Мөрдөгч бие даан явуулж болох ажиллагаа аль нь вэ?", a: ["Нууц ажиллагаа", "Гэрчээс мэдүүлэг авах", "Эрх хасах", "Цогцос задлах"], c: 1 },
+            { q: "Мөрдөн байцаалт дууссан хэргийг прокурор хянаад ямар шийдвэр гаргах вэ?", a: ["Шийтгэх тогтоол", "Яллах дүгнэлт үйлдэх эсвэл хэрэгсэхгүй болгох", "Цолыг нь хураах", "Шууд суллах"], c: 1 },
+            { q: "Нүүрэлдүүлэн мэдүүлэг авахад хэдэн хүн оролцох вэ?", a: ["Зөвхөн 1 хүн", "2 хүн (мэдүүлэг нь зөрүүтэй)", "5 хүн", "Бүх гэрчүүд"], c: 1 },
+            { q: "Биологийн дээжийг хэнээс авч болох вэ?", a: ["Зөвхөн хохирогчоос", "Сэжигтэн, яллагдагч, хохирогчоос", "Зөвхөн гэрчээс", "Зөвхөн цагдаагаас"], c: 1 },
+            { q: "Мөрдөн байцаалтын нууцлалыг задруулбал яах вэ?", a: ["Зөвхөн сануулна", "Хуулийн хариуцлага хүлээлгэнэ", "Зүгээр", "Мөнгөөр торгоно"], c: 1 },
+            { q: "Мөрдөн байцаалтын явцад нотолбол зохих байдал аль нь вэ?", a: ["Хэргийн цаг хугацаа, газар", "Мөрдөгчийн хувийн байдал", "Хохирогчийн өмнөх амьдрал", "Шүүгчийн сонирхол"], c: 0 },
+            { q: "Мөрдөн байцаалтад юуг ХОРИГЛОХ вэ?", a: ["Зураг авахыг", "Эрүүдэн шүүх, хүнлэг бус харьцахыг", "Тэмдэглэл бичихийг", "Шинжээч урихыг"], c: 1 },
+            { q: "Яллагдагчаар татах тогтоол үйлдсэний дараа ямар ажиллагаа хийгдэх вэ?", a: ["Торгууль авах", "Эрх, үүргийг нь сануулж байцаах", "Шууд шоронд хийх", "Хэргийг хаах"], c: 1 },
+            { q: "Шинжилгээ заавал хийх үндэслэлд аль нь хамаарах вэ?", a: ["Хураасан эд зүйлийг зарах гэж", "Насыг тогтоох боломжгүй бол", "Гэрч зугтсан бол", "Мөрдөгч хүсвэл"], c: 1 },
+            { q: "Эд хөрөнгө битүүмжлэх ажиллагааг ямар зорилгоор хийх вэ?", a: ["Устгах", "Хохирол нөхөн төлүүлэхийг баталгаажуулах", "Бусдад бэлэглэх", "Мөрдөгч ашиглах"], c: 1 },
+            { q: "Мөрдөн байцаалтыг дуусгаад материалыг оролцогчдод яах ёстой вэ?", a: ["Нууцлах", "Танилцуулж, гарын үсэг зуруулах", "Шууд архивт хийх", "Устгах"], c: 1 },
+            { q: "Давж заалдах шатны шүүх ямар шийдвэр гаргах вэ?", a: ["Шинэ хууль батлах", "Шүүхийн шийдвэрийг хэвээр үлдээх, өөрчлөх, хүчингүй болгох", "Хүнийг баривчлах", "Торгууль авах"], c: 1 },
+            { q: "Прокурорын хяналтын чиг үүрэг юу вэ?", a: ["Цагдааг удирдах", "Хууль тогтоомжийн хэрэгжилтэд хяналт тавих", "Шүүгчийг томилох", "Гэмт хэрэг хийх"], c: 1 }
+        ];
+
+        function login() {
+            if(document.getElementById("pin").value === "911") {
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("game-area").style.display = "block";
+                load();
+            } else { alert("ACCESS DENIED: PIN БУРУУ!"); }
+        }
+
+        function load() {
+            if(current >= db.length) {
+                clearInterval(timer);
+                document.getElementById("game-area").style.display = "none";
+                document.getElementById("result-area").style.display = "block";
+                let percent = Math.round((score / (db.length * 150)) * 100);
+                document.getElementById("finalScore").innerText = percent;
+                if(percent >= 80) document.getElementById("finalStatus").innerText = "ОФИЦЕР - ТЭНЦСЭН! 👮✨";
+                else document.getElementById("finalStatus").innerText = "ТАТГАЛЗСАН - ДАХИН БЭЛД! ❌";
+                return;
+            }
+            canClick = true; timeLeft = 20;
+            document.getElementById("timeLeft").innerText = timeLeft;
+            document.getElementById("timer-bar").style.width = "100%";
+            document.getElementById("qTitle").innerText = `CASE ${current + 1} / 50`;
+            document.getElementById("qText").innerText = db[current].q;
+            for(let i=0; i<4; i++) {
+                let b = document.getElementById("b"+i);
+                b.innerText = db[current].a[i];
+                b.className = "ans-btn";
+            }
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById("timeLeft").innerText = timeLeft;
+                document.getElementById("timer-bar").style.width = (timeLeft / 20 * 100) + "%";
+                if(timeLeft <= 0) {
+                    clearInterval(timer);
+                    canClick = false;
+                    document.getElementById("b" + db[current].c).classList.add("correct");
+                    setTimeout(() => { current++; load(); }, 1500);
+                }
+            }, 1000);
+        }
+
+        function check(idx) {
+            if(!canClick) return;
+            canClick = false; clearInterval(timer);
+            let correct = db[current].c;
+            if(idx === correct) {
+                document.getElementById("b"+idx).classList.add("correct");
+                score += (timeLeft * 5) + 100;
+                document.getElementById("score").innerText = score;
+            } else {
+                document.getElementById("b"+idx).classList.add("wrong");
+                document.getElementById("b"+correct).classList.add("correct");
+            }
+            setTimeout(() => { current++; load(); }, 1200);
+        }
+    </script>
+</body>
+</html>
